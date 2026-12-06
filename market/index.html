@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bursa Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, bright market app — confident, quick to scan on a phone
+   IDEA: a daily market "ticket" in Malaysia's flag colours — royal blue band, sunny yellow highlights
+   PICTURE: sector heat map tiles sized by market cap, coloured by the day's move
+   COLOUR+TYPE: royal blue #1638c9 dominant, sun yellow #ffc629 accent, white cards; Plus Jakarta Sans
+   LAYOUT: blue hero (headline, KPIs, heat map) → watchlist → movers → picks → full table */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fb,#0b1022);--card:light-dark(#fff,#141b36);--card2:light-dark(#eef1fa,#1c2547);--ink:light-dark(#121833,#eef1ff);--mute:light-dark(#5b6385,#9aa3c7);--line:light-dark(#e2e6f3,#26305a);--blue:#1638c9;--blue2:#0f2a9e;--sun:#ffc629;--up:light-dark(#0f9d58,#34d17f);--dn:light-dark(#e0352b,#ff6b5f);--flat:light-dark(#8a91ad,#7c84a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--flat)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(160deg,var(--blue) 0%,var(--blue2) 100%);color:#fff;padding:22px 0 26px;border-radius:0 0 28px 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:.01em}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--sun);display:grid;place-items:center;color:var(--blue2);font-style:normal;font-size:15px}
+.stamp{font-size:13px;background:rgba(255,255,255,.14);padding:5px 11px;border-radius:20px}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.06;margin:18px 0 6px;text-wrap:balance;font-weight:800}
+.hero h1 b{color:var(--sun);font-weight:800}
+.sub{opacity:.85;margin:0 0 16px;font-size:15px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.k{background:rgba(255,255,255,.12);border-radius:16px;padding:11px 13px}
+.k span{font-size:12.5px;opacity:.8}.k b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k small{font-size:12px;opacity:.8}
+.bb{height:8px;border-radius:5px;overflow:hidden;display:flex;margin-top:7px;background:rgba(255,255,255,.2)}.bb i{display:block}
+.heat{margin-top:16px;background:rgba(255,255,255,.08);border-radius:18px;padding:12px}
+.heat h2{font-size:14px;margin:0 0 8px;font-weight:700;opacity:.95}
+.tm{position:relative;height:clamp(240px,38vw,340px)}
+.tm div{position:absolute;border-radius:10px;padding:7px 8px;overflow:hidden;color:#fff;font-size:12px;line-height:1.25;border:2px solid var(--blue2);cursor:pointer;transition:filter .15s}
+.tm div:hover{filter:brightness(1.12)}
+.tm b{display:block;font-size:13px;font-weight:700}.tm em{font-style:normal;font-weight:700;font-size:15px}
+.legend{display:flex;gap:6px;align-items:center;font-size:11.5px;opacity:.85;margin-top:8px}.legend i{width:22px;height:9px;border-radius:3px;display:inline-block}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="top"><div class="brand"><i>▲</i>Bursa Today</div><div class="stamp" id="stamp">Loading…</div></div>
+  <h1 id="headline">Loading today's market…</h1>
+  <p class="sub" id="subline">All Bursa Malaysia counters — Main, ACE, LEAP and ETFs.</p>
+  <div class="kp" id="kpis"></div>
+  <div class="heat"><h2>Sector heat map <span style="font-weight:500;opacity:.75">· size = market cap · colour = today's move · tap a sector</span></h2><div class="tm" id="tm"></div>
+  <div class="legend"><span>−3%</span><i style="background:#c62828"></i><i style="background:#e57373"></i><i style="background:#7986cb"></i><i style="background:#43a047"></i><i style="background:#1b8a4b"></i><span>+3%</span></div></div>
+</div></header>
+
+<style>
+section{padding:26px 0 4px}
+.h2{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.h2 h2{font-size:clamp(20px,3vw,26px);margin:0;font-weight:800;line-height:1.1}
+.h2 p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 6px 20px light-dark(rgba(22,56,201,.06),rgba(0,0,0,.25))}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.wcard{flex:0 0 min(220px,72vw);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;cursor:pointer}
+.wcard .n{font-weight:800;font-size:16px}.wcard .c{font-size:12px;color:var(--mute)}
+.wcard .p{font-size:24px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:20px}
+.pill.up{background:light-dark(#e3f6ec,#123a26)}.pill.dn{background:light-dark(#fde8e6,#3d1715)}.pill.fl{background:var(--card2)}
+.rbar{height:6px;background:var(--card2);border-radius:4px;position:relative;margin:12px 0 4px}.rbar i{position:absolute;top:-4px;width:6px;height:14px;border-radius:3px;background:var(--blue)}
+.rlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:6px 2px}
+.tag{font-size:11px;font-weight:700;color:var(--blue);background:light-dark(#e8edff,#1d2a63);border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+.tag.s{color:light-dark(#0f7a45,#5fe39a);background:light-dark(#e3f6ec,#123a26)}
+</style>
+<main class="wrap">
+<section id="wl"><div class="h2"><div><h2>⭐ Watchlist</h2><p>Stocks I'm keeping an eye on</p></div></div><div class="rail" id="wlrail"></div></section>
+
+<style>
+.seg{display:inline-flex;background:var(--card2);border-radius:14px;padding:4px;gap:2px}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 13px;cursor:pointer}
+.mi .l b{display:block;font-size:15px}.mi .l span{font-size:12px;color:var(--mute)}
+.mi .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.mi .r b{display:block}
+</style>
+<section id="movers"><div class="h2"><div><h2>Today's movers</h2><p>Liquid stocks only (at least RM500k traded)</p></div><div class="seg" id="mseg"><button class="on" data-m="g">Gainers</button><button data-m="l">Losers</button><button data-m="a">Most active</button></div></div><div class="mv" id="mvlist"></div></section>
+
+<style>
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.pk h3{margin:0 0 2px;font-size:17px;font-weight:800}.pk p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.pk .row{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer;align-items:center}
+.pk .row b{font-weight:700}.pk .row .v{font-weight:800;color:var(--blue);text-align:right;font-variant-numeric:tabular-nums}
+:root[data-theme=dark] .pk .row .v{color:var(--sun)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pk .row .v{color:var(--sun)}}
+.pk .row .m{color:var(--mute);font-size:12.5px;text-align:right;white-space:nowrap}
+</style>
+<section id="picks"><div class="h2"><div><h2>Value &amp; dividend picks</h2><p>Simple screens on trailing numbers — a starting point for research</p></div></div><div class="picks" id="pklist"></div></section>
+
+<style>
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.flt input,.flt select{font:inherit;font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px}
+.flt input{flex:1 1 200px}.flt select{flex:0 1 auto;max-width:100%}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:0 6px}
+.chk input{width:20px;height:20px;min-height:0;flex:none}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mute);font-weight:700;cursor:pointer;user-select:none}
+th.on{color:var(--blue)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card2)}
+.pg{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;font-weight:700;background:var(--card2);color:var(--ink);border:0;border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(max-width:600px){.hs{display:none}table{font-size:13px}th,td{padding:8px 6px}}
+</style>
+<section id="all"><div class="h2"><div><h2>All counters</h2><p id="allsub">Search, filter and sort every listed counter</p></div></div>
+<div class="card">
+  <div class="flt"><input id="q" placeholder="Search name or code" aria-label="Search"><select id="fs" aria-label="Sector"></select><select id="fm" aria-label="Market"><option value="">All markets</option><option>Main</option><option>ACE</option><option>LEAP</option><option>ETF</option></select><label class="chk"><input type="checkbox" id="fsh"> Shariah</label><label class="chk"><input type="checkbox" id="fliq"> Liquid only</label></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <div class="pg"><span id="pginfo"></span><span><button class="btn" id="prev">‹ Prev</button> <button class="btn" id="next">Next ›</button></span></div>
+</div></section>
+</main>
+
+<style>
+footer{padding:28px 0 40px;color:var(--mute);font-size:13px;line-height:1.6}
+#dlg{position:fixed;inset:0;background:rgba(10,16,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+#dlg .box{background:var(--card);color:var(--ink);border-radius:24px;max-width:520px;width:100%;padding:18px;max-height:88vh;overflow:auto}
+.dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.dg div{background:var(--card2);border-radius:12px;padding:8px 10px}.dg span{font-size:11.5px;color:var(--mute);display:block}.dg b{font-size:15px;font-variant-numeric:tabular-nums}
+@media(min-width:700px){#dlg{align-items:center}}
+</style>
+<footer class="wrap"><div id="foot"></div><div>Data: KLSE Screener, collected after Bursa closes each trading day. Value traded is estimated as volume × last price. PE, yield, ROE and P/BV are trailing figures. For information only — not investment advice.</div></footer>
+<div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dbox"></div></div>
+
+<script>
+{
+const MAIN=["Consumer Products & Services","Industrial Products & Services","Telecommunications & Media","Transportation & Logistics","Real Estate Investment Trusts","Financial Services","Health Care","Technology","Utilities","Energy","Construction","Plantation","Property","Business Trust","Closed-End Fund","ETF-Bond","ETF-Commodity","ETF-Equity","Islamic"];
+const SHORT={"Consumer Products & Services":"Consumer","Industrial Products & Services":"Industrial","Telecommunications & Media":"Telco & Media","Transportation & Logistics":"Transport","REITs & Trusts":"REITs","Financial Services":"Finance"};
+const secMap=s=>{if(!s)return["","Other"];const m=MAIN.find(m=>s===m||s.endsWith(" "+m));if(!m)return[s,"Other"];let g=m;if(/^ETF|Closed-End|Islamic/.test(m))g="ETF & Funds";else if(m==="Business Trust"||m==="Real Estate Investment Trusts")g="REITs & Trusts";return[(s.slice(0,s.length-m.length).trim()||m).replace("Houshold","Household"),g];};
+const mktMap=s=>{s=(s||"").replace(/ Market$/,"");return s==="Ace"?"ACE":s==="Leap"?"LEAP":s||"—";};
+const nn=v=>v===""||v===undefined?null:+v;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fp=v=>v==null?"—":v<1?v.toFixed(3):v.toFixed(2);
+const fx=(v,d=1)=>v==null||isNaN(v)?"—":v.toFixed(d);
+const big=v=>v>=1e9?(v/1e9).toFixed(2)+"b":v>=1e6?(v/1e6).toFixed(1)+"m":v>=1e3?(v/1e3).toFixed(0)+"k":String(Math.round(v));
+const capf=m=>m==null?"—":m>=1000?"RM"+(m/1000).toFixed(1)+"b":"RM"+m.toFixed(0)+"m";
+const cl=v=>v>0?"up":v<0?"dn":"fl";
+const pc=v=>v==null?"—":(v>0?"+":"")+v.toFixed(1)+"%";
+let D=[],META={},WL=[];
+function parse(t){let S=[],M=[];for(const line of t.split(/\r?\n/)){if(!line)continue;if(line[0]==="#"){const i=line.indexOf("|"),k=line.slice(1,i),v=line.slice(i+1);if(k==="SEC")S=JSON.parse(v).map(secMap);else if(k==="MKT")M=JSON.parse(v).map(mktMap);else META[k]=v;continue;}const r=line.split("|");const sm=S[+r[2]]||["","Other"];const o={name:r[0],code:r[1],sub:sm[0],sec:sm[1],mkt:M[+r[3]]||"—",sh:r[4]==="1",price:nn(r[5]),chg:nn(r[6]),lo:nn(r[7]),hi:nn(r[8]),vol:nn(r[9])||0,eps:nn(r[10]),dps:nn(r[11]),pe:nn(r[12]),dy:nn(r[13]),roe:nn(r[14]),pb:nn(r[15]),cap:nn(r[16])};o.val=o.vol*100*(o.price||0);o.pos=o.hi&&o.lo!=null&&o.hi>o.lo?Math.max(0,Math.min(1,(o.price-o.lo)/(o.hi-o.lo))):null;D.push(o);}}
+Promise.all([fetch("data.csv",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text();}),fetch("watch.json",{cache:"no-store"}).then(r=>r.ok?r.json():{codes:[]}).catch(()=>({codes:[]}))]).then(([t,w])=>{parse(t);WL=Array.isArray(w&&w.codes)?w.codes.filter(c=>typeof c==="string"):[];start();}).catch(()=>{$("#headline").textContent="Couldn't load today's data. Please refresh.";});
+
+function start(){
+const BY={};D.forEach(o=>BY[o.code]=o);
+const fund=o=>["ETF","Bond & Loan"].includes(o.mkt)||o.sec==="ETF & Funds"||/ETF|^EQ8/.test(o.name);
+const ST=D.filter(o=>!fund(o)),liq=o=>o.val>=5e5,L=ST.filter(liq);
+const tr=D.filter(o=>o.vol>0),up=tr.filter(o=>o.chg>0).length,dn=tr.filter(o=>o.chg<0).length,un=tr.length-up-dn;
+const totVal=D.reduce((a,o)=>a+o.val,0),totCap=ST.reduce((a,o)=>a+(o.cap||0),0),wchg=ST.reduce((a,o)=>a+(o.cap||0)*(o.chg||0),0)/totCap;
+// hero
+$("#stamp").textContent=(META.ASOF?"Close of "+META.ASOF:"Latest close");
+const lead=up>dn*1.2?`Buyers led: <b>${up}</b> stocks rose, ${dn} fell`:dn>up*1.2?`Sellers led: <b>${dn}</b> stocks fell, ${up} rose`:`A mixed day: ${up} up, ${dn} down`;
+$("#headline").innerHTML=lead;
+const sl=[...L].sort((a,b)=>b.chg-a.chg)[0];
+$("#subline").textContent=`Big caps moved ${wchg>=0?"+":""}${wchg.toFixed(2)}% (cap-weighted)${sl?` · top liquid gainer ${sl.name} ${pc(sl.chg)}`:""}.`;
+const k=(l,v,s)=>`<div class="k"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+$("#kpis").innerHTML=k("Counters",D.length.toLocaleString(),"stocks, REITs & ETFs")+`<div class="k"><span>Up / Down</span><b><i style="font-style:normal;color:#7dffb1">${up}</i> / <i style="font-style:normal;color:#ffb4ad">${dn}</i></b><div class="bb"><i style="width:${up/tr.length*100}%;background:#3ee08a"></i><i style="width:${un/tr.length*100}%;background:rgba(255,255,255,.45)"></i><i style="width:${dn/tr.length*100}%;background:#ff7b70"></i></div></div>`+k("Value traded","RM"+big(totVal),"estimated")+k("Market cap","RM"+(totCap/1e6).toFixed(2)+"tn","stocks & REITs");
+// treemap
+const SEC={};ST.forEach(o=>{if(!o.cap||o.sec==="Other")return;const s=SEC[o.sec]||(SEC[o.sec]={k:o.sec,cap:0,w:0});s.cap+=o.cap;s.w+=o.cap*(o.chg||0);});
+const SL=Object.values(SEC).map(s=>({...s,chg:s.w/s.cap})).sort((a,b)=>b.cap-a.cap);
+const col=c=>c<=-2?"#c62828":c<=-0.75?"#e05252":c<-0.15?"#d9776f":c<0.15?"#6574c4":c<0.75?"#3f9c5a":c<2?"#2e9a52":"#1b8a4b";
+const tmEl=$("#tm");
+function squarify(items,x,y,w,h,out){if(!items.length)return;const tot=items.reduce((a,i)=>a+i.cap,0);if(items.length===1){out.push({...items[0],x,y,w,h});return;}
+ const horiz=w>=h,side=horiz?h:w;let row=[],rs=0,best=Infinity,i=0;
+ for(;i<items.length;i++){const t=[...row,items[i]],ts=rs+items[i].cap,len=ts/tot*(horiz?w:h);const worst=Math.max(...t.map(r=>{const s=r.cap/ts*side;return Math.max(len/s,s/len);}));if(worst>best)break;row=t;rs=ts;best=worst;}
+ const len=rs/tot*(horiz?w:h);let off=0;row.forEach(r=>{const s=r.cap/rs*side;out.push(horiz?{...r,x,y:y+off,w:len,h:s}:{...r,x:x+off,y,w:s,h:len});off+=s;});
+ const rest=items.slice(row.length);horiz?squarify(rest,x+len,y,w-len,h,out):squarify(rest,x,y+len,w,h-len,out);}
+const drawTM=()=>{const W=tmEl.clientWidth,H=tmEl.clientHeight;const out=[];squarify(SL,0,0,W,H,out);tmEl.innerHTML=out.map(r=>{const small=r.w<70||r.h<44;return `<div data-s="${esc(r.k)}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:${col(r.chg)}" title="${esc(r.k)} ${pc(r.chg)}">${small?(r.w>34&&r.h>20?`<em style="font-size:11px">${pc(r.chg)}</em>`:""):`<b>${esc(SHORT[r.k]||r.k)}</b><em>${(r.chg>0?"+":"")+r.chg.toFixed(2)}%</em>${r.h>70&&r.w>90?`<br><span style="opacity:.85">RM${(r.cap/1000).toFixed(0)}b</span>`:""}`}</div>`;}).join("");};
+const tmo=new ResizeObserver(drawTM);tmo.observe(tmEl);
+tmEl.onclick=e=>{const d=e.target.closest("[data-s]");if(!d)return;$("#fs").value=d.dataset.s;$("#fm").value="";filt();document.getElementById("all").scrollIntoView({behavior:"smooth"});};
+// watchlist
+const wl=WL.map(c=>BY[c]).filter(Boolean);
+if(!wl.length){$("#wl").style.display="none";}
+else $("#wlrail").innerHTML=wl.map(o=>`<div class="wcard" data-c="${esc(o.code)}"><div class="n">${esc(o.name)}${o.sh?'<span class="tag s">S</span>':""}</div><div class="c">${esc(o.code)} · ${esc(SHORT[o.sec]||o.sec)}</div><div class="p">RM${fp(o.price)} <span class="pill ${cl(o.chg)}">${pc(o.chg)}</span></div>${o.pos!=null?`<div class="rbar"><i style="left:calc(${o.pos*100}% - 3px)"></i></div><div class="rlab"><span>${fp(o.lo)}</span><span>52-week</span><span>${fp(o.hi)}</span></div>`:""}<div class="c" style="margin-top:6px">PE ${fx(o.pe)} · DY ${fx(o.dy)}% · ${capf(o.cap)}</div></div>`).join("");
+// movers
+const MV={g:[...L].sort((a,b)=>b.chg-a.chg).slice(0,12),l:[...L].sort((a,b)=>a.chg-b.chg).slice(0,12),a:[...ST].sort((a,b)=>b.val-a.val).slice(0,12)};
+const drawMV=m=>{$("#mvlist").innerHTML=MV[m].map(o=>`<div class="mi" data-c="${esc(o.code)}"><div class="l"><b>${esc(o.name)}</b><span>${esc(o.code)} · ${esc(SHORT[o.sec]||o.sec)}</span></div><div class="r"><b>RM${fp(o.price)}</b><span class="pill ${cl(o.chg)}">${pc(o.chg)}</span>${m==="a"?`<div style="font-size:12px;color:var(--mute)">RM${big(o.val)}</div>`:""}</div></div>`).join("");};
+$("#mseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("#mseg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawMV(b.dataset.m);};drawMV("g");
+// picks
+const P=ST.filter(o=>o.pe>0);
+const pk=(t,d,rows,v,m)=>`<div class="card pk"><h3>${t}</h3><p>${d}</p>${rows.map(o=>`<div class="row" data-c="${esc(o.code)}"><b>${esc(o.name)}</b><span class="m">${m(o)}</span><span class="v">${v(o)}</span></div>`).join("")||'<div class="empty">None today.</div>'}</div>`;
+$("#pklist").innerHTML=pk("💰 High dividend","Yield 5%+, profitable, market cap RM300m+",P.filter(o=>o.dy>=5&&(o.cap||0)>=300).sort((a,b)=>b.dy-a.dy).slice(0,8),o=>fx(o.dy)+"%",o=>"PE "+fx(o.pe))
+ +pk("🏆 Quality at a fair price","ROE 15%+, PE under 15, P/BV under 3, liquid",P.filter(o=>liq(o)&&o.roe>=15&&o.pe<=15&&o.pb!=null&&o.pb<=3).sort((a,b)=>b.roe-a.roe).slice(0,8),o=>fx(o.roe)+"%",o=>"PE "+fx(o.pe))
+ +pk("🏷️ Below book value","P/BV 0.15–0.6, profitable, market cap RM100m+",P.filter(o=>o.pb>=0.15&&o.pb<0.6&&(o.cap||0)>=100).sort((a,b)=>a.pb-b.pb).slice(0,8),o=>fx(o.pb,2)+"×",o=>"PE "+fx(o.pe));
+// table
+const secs=[...new Set(D.map(o=>o.sec))].filter(s=>s&&s!=="Other").sort();
+$("#fs").innerHTML='<option value="">All sectors</option>'+secs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+const C=[["name","Stock"],["price","Price"],["chg","Chg"],["val","Value"],["pe","PE"],["dy","DY%"],["roe","ROE%","hs"],["pb","P/BV","hs"],["cap","Mkt cap"]];
+let sk="cap",sd=-1,pg=0,cur=[];const PS=30;
+function filt(){const q=$("#q").value.trim().toLowerCase(),s=$("#fs").value,m=$("#fm").value,sh=$("#fsh").checked,lq=$("#fliq").checked;
+ cur=D.filter(o=>(!q||o.name.toLowerCase().includes(q)||o.code.toLowerCase().includes(q))&&(!s||o.sec===s)&&(!m||o.mkt===m)&&(!sh||o.sh)&&(!lq||(o.val>=5e5&&o.price>=0.25)));
+ cur.sort((a,b)=>{const x=a[sk],y=b[sk];if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?x.localeCompare(y)*sd:(x-y)*sd;});pg=0;draw();}
+function draw(){const rows=cur.slice(pg*PS,pg*PS+PS);
+ $("#tbl").innerHTML=`<thead><tr>${C.map(([k,l,c=""])=>`<th class="${c} ${k===sk?"on":""}" data-k="${k}">${l}${k===sk?(sd>0?" ↑":" ↓"):""}</th>`).join("")}</tr></thead><tbody>${rows.map(o=>`<tr data-c="${esc(o.code)}"><td><b>${esc(o.name)}</b>${o.sh?'<span class="tag s">S</span>':""}<div style="font-size:11.5px;color:var(--mute)">${esc(o.code)} · ${esc(o.mkt)}</div></td><td>${fp(o.price)}</td><td class="${cl(o.chg)}">${pc(o.chg)}</td><td>${o.val?"RM"+big(o.val):"—"}</td><td>${fx(o.pe)}</td><td>${fx(o.dy)}</td><td class="hs">${fx(o.roe)}</td><td class="hs">${fx(o.pb,2)}</td><td>${capf(o.cap)}</td></tr>`).join("")}</tbody>`;
+ $("#pginfo").textContent=`${cur.length.toLocaleString()} counters · page ${cur.length?pg+1:0} of ${Math.ceil(cur.length/PS)}`;
+ $("#tbl").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k===sk)sd*=-1;else{sk=k;sd=k==="name"?1:-1;}filt();});}
+["#q"].forEach(s=>$(s).oninput=filt);["#fs","#fm","#fsh","#fliq"].forEach(s=>$(s).onchange=filt);
+$("#prev").onclick=()=>{if(pg>0){pg--;draw();}};$("#next").onclick=()=>{if((pg+1)*PS<cur.length){pg++;draw();}};
+$("#allsub").textContent=`Search, filter and sort all ${D.length.toLocaleString()} counters`;
+filt();
+$("#foot").textContent=META.SCRAPED?`Updated ${META.SCRAPED} (Malaysia time).`:"";
+// detail sheet
+function show(code){const o=BY[code];if(!o)return;
+ $("#dbox").innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><div><div style="font-size:21px;font-weight:800">${esc(o.name)}${o.sh?'<span class="tag s">Shariah</span>':""}</div><div style="color:var(--mute);font-size:13px">${esc(o.code)} · ${esc(o.sub||o.sec)} · ${esc(o.mkt)}</div></div><button class="btn" id="dx" aria-label="Close">✕</button></div>
+ <div style="font-size:30px;font-weight:800;margin-top:8px">RM${fp(o.price)} <span class="pill ${cl(o.chg)}" style="font-size:15px;vertical-align:5px">${pc(o.chg)}</span></div>
+ ${o.pos!=null?`<div class="rbar"><i style="left:calc(${o.pos*100}% - 3px)"></i></div><div class="rlab"><span>${fp(o.lo)}</span><span>52-week range · ${o.hi?((o.price/o.hi-1)*100).toFixed(1)+"% from high":""}</span><span>${fp(o.hi)}</span></div>`:""}
+ <div class="dg"><div><span>Market cap</span><b>${capf(o.cap)}</b></div><div><span>Value traded</span><b>${o.val?"RM"+big(o.val):"—"}</b></div><div><span>PE</span><b>${fx(o.pe,2)}</b></div><div><span>Div. yield</span><b>${fx(o.dy,2)}%</b></div><div><span>ROE</span><b>${fx(o.roe,1)}%</b></div><div><span>P/BV</span><b>${fx(o.pb,2)}</b></div><div><span>EPS (sen)</span><b>${fx(o.eps,2)}</b></div><div><span>DPS (sen)</span><b>${fx(o.dps,2)}</b></div><div><span>Volume (lots)</span><b>${o.vol.toLocaleString()}</b></div></div>
+ <div style="margin-top:14px;font-size:14px"><a style="color:var(--blue);font-weight:700;margin-right:14px" href="https://www.klsescreener.com/v2/stocks/view/${encodeURIComponent(o.code)}" target="_blank" rel="noopener">KLSE Screener ↗</a><a style="color:var(--blue);font-weight:700" href="https://www.tradingview.com/chart/?symbol=MYX%3A${encodeURIComponent(o.name)}" target="_blank" rel="noopener">Chart ↗</a></div>`;
+ $("#dlg").style.display="flex";$("#dx").onclick=()=>$("#dlg").style.display="none";}
+$("#dlg").onclick=e=>{if(e.target.id==="dlg")e.currentTarget.style.display="none";};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#dlg").style.display="none";});
+document.addEventListener("click",e=>{const el=e.target.closest("[data-c]");if(el&&!e.target.closest("#dlg"))show(el.dataset.c);});
+}
+}
+</script>
+</body>
+</html>
