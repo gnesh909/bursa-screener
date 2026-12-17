@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bursa Trend Stack &amp; Squeeze Screener</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#141a21;--fg:#eef1f4;--muted:#93a0ad;--line:#26303b;--ok:#3cc488;--blue:#6aa0ff;--warn:#f0b445;--bad:#ff6b57;--r:14px}
+body{background:radial-gradient(1200px 600px at 100% -10%,rgba(47,111,214,.18),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(60,196,136,.12),transparent 60%),#0b0f14!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:18px}
+.hero{border-radius:20px;padding:34px 26px 28px;position:relative;overflow:hidden;color:#f4f1ea;background:radial-gradient(120% 140% at 0% 0%,#1d3b2f 0%,#0f1a17 45%,#0b0f14 100%);box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 48px),repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 48px);pointer-events:none}
+.hero::after{content:"";position:absolute;right:-80px;top:-90px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(60,196,136,.45),transparent 65%);filter:blur(6px);pointer-events:none}
+.hero .eyebrow{color:#9fd8bd}.hero .chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#f4f1ea}.hero .chips{color:#b9b4a9}
+.hero h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#9fe0c2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lede{position:relative;z-index:1;color:#e6e2d8}
+.hero>*{position:relative;z-index:1}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:30px;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 2px}
+.lede{margin:0;max-width:62ch}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted);align-items:center}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--fg)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.tab.on{background:linear-gradient(90deg,#1f8a5b,#2f6fd6);color:#fff;border-color:transparent;box-shadow:0 6px 18px -8px rgba(47,111,214,.7)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc)}
+.tile.on{outline:2px solid var(--tc);outline-offset:-2px}
+.tile b{display:block;font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
+.tile span{display:block;font-weight:600}.tile small{color:var(--muted);font-size:12px}
+.card{backdrop-filter:blur(6px);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+.radar{position:relative;min-height:340px}
+.radar svg text,.stock svg text{fill:var(--muted);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:#1c2430;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.15);border-radius:10px;padding:8px 10px;font-size:12px;opacity:0;transition:opacity .12s;z-index:3;max-width:220px}
+.tip b{display:block;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.stock{transition:transform .15s,box-shadow .15s;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.stock::after{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--tc)}
+.stock:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(0,0,0,.35)}
+.both{box-shadow:0 0 0 2px var(--ok) inset}
+.both:hover{box-shadow:0 0 0 2px var(--ok) inset,0 10px 24px -12px rgba(0,0,0,.35)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-weight:600}.code{color:var(--muted);font-size:12px;margin-left:4px}
+.px{font-family:Georgia,serif;font-size:22px;font-variant-numeric:tabular-nums}
+.badge{font-size:12px;border-radius:999px;padding:1px 8px;color:var(--tc);border:1px solid var(--tc);white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.kv span{display:block;color:var(--muted)}
+.warn{font-size:12px;color:var(--bad)}.note{font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 8px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:4px}
+details{font-size:13px;color:var(--muted)}summary{cursor:pointer}
+.ticker{margin-top:18px;overflow:hidden;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker-track{display:inline-flex;gap:28px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+.ticker-track span b{color:#fff;margin-right:6px}.up{color:#6fe0a8}.dn{color:#ff8a76}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3cc488;margin-right:8px;box-shadow:0 0 0 0 rgba(60,196,136,.7)}
+@media (prefers-reduced-motion:no-preference){.ticker-track{animation:scroll 40s linear infinite}.ticker:hover .ticker-track{animation-play-state:paused}@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}.pulse{animation:pulse 2s infinite}@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(60,196,136,0)}100%{box-shadow:0 0 0 0 rgba(60,196,136,0)}}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.stock{animation:in .4s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow"><span class="pulse"></span>Bursa Malaysia · <span id="asof">—</span> close</p>
+    <h1>Trend Stack &amp; Squeeze Screener</h1>
+    <p class="lede" id="lede">Loading…</p>
+    <div class="chips"><span class="chip">Price</span>›<span class="chip">EMA21</span>›<span class="chip">EMA50</span>›<span class="chip">EMA200</span><span>· plus volatility squeeze · price ≥ RM0.25 · RM500k+ traded a day</span></div>
+    <div class="ticker"><div class="ticker-track" id="ticker"></div></div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="both">On both lists</button>
+    <button class="tab" data-tab="stack">EMA21 trend stack</button>
+    <button class="tab" data-tab="squeeze">Squeeze watch</button>
+  </div>
+
+  <section id="p-both">
+    <p class="sub">Stocks in the EMA21 trend stack that are also coiled in a squeeze, the strongest setups on the page. Buy signal: a close above the trigger on 1.5× normal volume.</p>
+    <div class="grid" id="g-both"></div>
+  </section>
+
+  <section id="p-stack" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="card" style="margin-top:12px">
+      <h2>Entry radar</h2>
+      <p class="sub">Distance above EMA21 against RSI(14). Bottom-left is the calm pullback zone; bubble size is average daily value traded. Tap a tile to focus a group.</p>
+      <div class="radar" id="radar"></div>
+    </div>
+    <div class="legend" style="margin-top:12px"><span><i style="background:var(--fg)"></i>Close</span><span><i style="background:var(--ok)"></i>EMA21</span><span><i style="background:var(--warn)"></i>EMA50</span><span><i style="background:var(--bad)"></i>EMA200</span><span>· last 40 sessions</span></div>
+    <div class="grid" id="g-stack"></div>
+  </section>
+
+  <section id="p-squeeze" hidden>
+    <p class="sub">Uptrend stocks whose Bollinger Bands are among their tightest in 6 months while volume dries up: the quiet before a move. "Firing" means it broke out at this close.</p>
+    <div class="legend"><span><i style="background:var(--fg)"></i>Close</span><span><i style="background:var(--blue)"></i>Bollinger Bands</span><span><i style="background:var(--ok)"></i>Trigger</span><span>· bars: volume</span></div>
+    <div class="grid" id="g-squeeze"></div>
+  </section>
+
+  <details>
+    <summary>How the screens work</summary>
+    <p><b>EMA21 trend stack:</b> EMA21 above EMA50 above EMA200 and price above EMA21. Fresh cross = closed back above EMA21 in the last 3 sessions; Near EMA21 = within 2% above; Riding = 2–8% above; Extended = more than 8% above. Stop shown is the lower of the 10-day low and EMA50.</p>
+    <p><b>Squeeze:</b> close above EMA200 and EMA50 above EMA200; Bollinger Band (20, 2) width in the narrowest 35% of the last 6 months, or bands inside the Keltner Channel (20, 1.5 ATR) for 3+ days; 5-day volume at or below the 20-day average. Trigger = higher of the 20-day high and upper band; stop = 10-day low. Stocks pinned at a takeover price are left out.</p>
+    <p>Universe: Bursa ordinary shares with 260+ sessions, price RM0.25+, RM500k+ average daily value, at most 2 no-trade days in 20. Data: EODHD end-of-day prices, refreshed after each Bursa close. Not investment advice.</p>
+  </details>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+const D=window.TX; if(!D){document.getElementById('lede').textContent='Data could not be loaded.';return}
+const f3=v=>(+v<1?d3.format('.3f')(v):d3.format(',.2f')(v)),f2=d3.format(',.2f'),pct=d3.format('+.1f');
+const COL={'Fresh cross':'var(--ok)','Near EMA21':'var(--blue)','Riding trend':'var(--warn)','Extended':'var(--bad)'};
+const ORDER=['Fresh cross','Near EMA21','Riding trend','Extended'];
+const DESC={'Fresh cross':'Closed back above EMA21 in the last 3 sessions','Near EMA21':'Above it by 2% or less','Riding trend':'2–8% above EMA21','Extended':'More than 8% above, chasing risk'};
+const stack=D.stack,sq=D.squeeze,sqCodes=new Set(sq.map(r=>r.code)),stCodes=new Set(stack.map(r=>r.code));
+const both=stack.filter(r=>sqCodes.has(r.code));
+document.getElementById('asof').textContent=d3.utcFormat('%-d %b %Y')(new Date(D.asof+'T00:00:00Z'));
+const nFresh=stack.filter(r=>r.status==='Fresh cross').length,nFire=sq.filter(r=>r.status==='Firing').length;
+document.getElementById('lede').textContent=`${stack.length} of ${D.universe} liquid Bursa stocks are in the EMA21 trend stack (${nFresh} fresh cross${nFresh===1?'':'es'}). ${sq.length} are coiled in a volatility squeeze${nFire?`, and ${nFire} broke out at this close`:', none broken out yet'}. ${both.length} ${both.length===1?'is':'are'} on both lists.`;
+const tk=document.getElementById('ticker');const tlist=[...new Map([...stack,...sq].map(r=>[r.code,r])).values()];
+for(let k=0;k<2;k++)tlist.forEach(r=>{const s=document.createElement('span');const b=document.createElement('b');b.textContent=r.name;const v=document.createElement('span');v.className=r.chg_pct>=0?'up':'dn';v.textContent=`RM${f3(r.close)} ${r.chg_pct>=0?'▲':'▼'}${Math.abs(r.chg_pct).toFixed(2)}%`;s.append(b,v);tk.append(s)});
+let focus=null;
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!==undefined)e.textContent=txt;return e}
+function kv(pairs){const k=el('div','kv');pairs.forEach(([l,v])=>{const d=el('div');d.append(el('span','',l),el('b','',v));k.append(d)});return k}
+function spark(box,series,lines,extra){const W=box.clientWidth||240,H=extra?80:70,VH=extra?18:0;
+  const xs=d3.scaleLinear().domain([0,series.length-1]).range([2,W-2]);
+  const vals=series.flatMap(q=>lines.map(([k])=>q[k])).concat(extra?[extra.trigger]:[]);
+  const ys=d3.scaleLinear().domain(d3.extent(vals)).nice().range([H-VH-4,2]);
+  const sv=d3.select(box).append('svg').attr('width',W).attr('height',H).attr('role','img');
+  if(extra){sv.append('path').attr('d',d3.area().x((q,i)=>xs(i)).y0(q=>ys(q.bl)).y1(q=>ys(q.bu))(series)).style('fill','var(--blue)').style('opacity',.15);
+    const vs=d3.scaleLinear().domain([0,d3.max(series,q=>q.v)||1]).range([0,VH]);
+    sv.selectAll('rect').data(series).join('rect').attr('x',(q,i)=>xs(i)-1.5).attr('width',3).attr('y',q=>H-vs(q.v)).attr('height',q=>vs(q.v)).style('fill','var(--line)');
+    sv.append('line').attr('x1',2).attr('x2',W-2).attr('y1',ys(extra.trigger)).attr('y2',ys(extra.trigger)).style('stroke','var(--ok)').style('stroke-dasharray','3 3');}
+  lines.forEach(([k,c,w])=>sv.append('path').attr('d',d3.line().x((q,i)=>xs(i)).y(q=>ys(q[k]))(series)).style('fill','none').style('stroke',c).style('stroke-width',w));
+}
+function stackCard(r,mark){
+  const c=el('article','stock'+(mark&&sqCodes.has(r.code)?' both':''));c.style.setProperty('--tc',COL[r.status]);
+  const t=el('div','row');const n=el('div');n.append(el('span','name',r.name),el('span','code',r.code));
+  t.append(n,el('span','badge',r.status+(r.cross_bars_ago!==''&&r.cross_bars_ago!=null?(+r.cross_bars_ago===0?' · today':` · ${r.cross_bars_ago}d ago`):'')));
+  const p=el('div','row');const ch=el('span','',pct(r.chg_pct)+'% today');ch.style.color=r.chg_pct>=0?'var(--ok)':'var(--bad)';ch.style.fontSize='12px';p.append(el('span','px','RM'+f3(r.close)),ch);
+  const box=el('div');
+  const risk=r.close-r.stop,tp=r.close+1.5*risk;
+  c.append(t,p,box,kv([['Above EMA21',f2(r.dist21_pct)+'%'],['RSI 14',r.rsi14],['Vol vs avg',f2(r.vol_ratio)+'×'],['Stop','RM'+f3(r.stop)],['1.5R target','RM'+f3(tp)],['Days stacked',r.days_stacked]]));
+  if(sqCodes.has(r.code)){const s=sq.find(x=>x.code===r.code);c.append(el('div','note',`Also coiled: trigger RM${f3(s.trigger)}`))}
+  if(r.chg_pct<=-5)c.append(el('div','warn','Fell sharply today, check the news first'));else if(r.rsi14>=70)c.append(el('div','warn','RSI above 70, overbought'));
+  return [c,()=>{const s=D.stackCharts[r.code];if(s)spark(box,s,[['z','var(--bad)',1.2],['b','var(--warn)',1.2],['a','var(--ok)',1.2],['c','var(--fg)',1.8]])}];
+}
+function sqCard(r){
+  const fire=r.status==='Firing',c=el('article','stock'+(stCodes.has(r.code)?' both':''));c.style.setProperty('--tc',fire?'var(--ok)':'var(--blue)');
+  const t=el('div','row');const n=el('div');n.append(el('span','name',r.name),el('span','code',r.code));t.append(n,el('span','badge',fire?'Firing':'Coiled'));
+  const p=el('div','row');const tg=el('span');tg.style.fontSize='12px';tg.append('Trigger ');const tb=el('b','','RM'+f3(r.trigger));tb.style.color='var(--ok)';tg.append(tb);p.append(el('span','px','RM'+f3(r.close)),tg);
+  const box=el('div');
+  c.append(t,p,box,kv([['Band width rank',r.bb_width_rank_6m+'%'],['5d vol vs 20d',f2(r.vol_5d_vs_20d)+'×'],['Stop','RM'+f3(r.stop)],['20-day range',r.range_20d_pct+'%'],['Squeeze days',r.squeeze_days],['vs EMA50',pct(r.dist50_pct)+'%']]));
+  if(stCodes.has(r.code))c.append(el('div','note','Also in the EMA21 trend stack'));
+  return [c,()=>{const s=D.sqCharts[r.code];if(s)spark(box,s,[['c','var(--fg)',1.8]],{trigger:r.trigger})}];
+}
+function fill(id,cards){const g=document.getElementById(id);g.replaceChildren();if(!cards.length){g.append(el('p','sub','Nothing here at this close.'));return}const after=cards.map(([c,f])=>{g.append(c);return f});after.forEach(f=>f())}
+function drawStack(){fill('g-stack',stack.filter(r=>!focus||r.status===focus).map(r=>stackCard(r,true)));drawRadar()}
+function drawRadar(){
+  const host=document.getElementById('radar');host.replaceChildren();
+  const rows=stack.map(r=>({...r,x:r.dist21_pct,y:r.rsi14,v:r.avg_value_20d_k}));if(!rows.length)return;
+  const W=host.clientWidth||600,H=340,m={t:14,r:16,b:36,l:40};
+  const x=d3.scaleLinear().domain([Math.min(-0.5,d3.min(rows,r=>r.x)),Math.max(9,d3.max(rows,r=>r.x)+0.5)]).range([m.l,W-m.r]);
+  const y=d3.scaleLinear().domain([Math.min(40,d3.min(rows,r=>r.y)-2),Math.max(75,d3.max(rows,r=>r.y)+2)]).range([H-m.b,m.t]);
+  const rr=d3.scaleSqrt().domain([0,d3.max(rows,r=>r.v)]).range([4,22]);
+  const svg=d3.select(host).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Distance above EMA21 against RSI for each stock');
+  svg.append('rect').attr('x',x(0)).attr('y',y(60)).attr('width',x(2)-x(0)).attr('height',y(y.domain()[0])-y(60)).style('fill','var(--ok)').style('opacity',.08);
+  svg.append('text').attr('x',x(0)+4).attr('y',H-m.b-6).text('pullback zone');
+  [2,8].forEach(v=>svg.append('line').attr('x1',x(v)).attr('x2',x(v)).attr('y1',m.t).attr('y2',H-m.b).style('stroke','var(--line)').style('stroke-dasharray','3 3'));
+  svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(70)).attr('y2',y(70)).style('stroke','var(--bad)').style('stroke-dasharray','3 3');
+  svg.append('text').attr('x',W-m.r).attr('y',y(70)-4).attr('text-anchor','end').text('RSI 70 overbought');
+  svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,Math.floor(W/90))).tickFormat(v=>v+'%')).call(g=>g.selectAll('line,path').style('stroke','var(--line)'));
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(g=>g.selectAll('line,path').style('stroke','var(--line)'));
+  svg.append('text').attr('x',W-m.r).attr('y',H-4).attr('text-anchor','end').text('% above EMA21 →');
+  const tip=d3.select(host).append('div').attr('class','tip');
+  const g=svg.append('g').selectAll('g').data(rows.sort((a,b)=>b.v-a.v)).join('g').attr('transform',r=>`translate(${x(r.x)},${y(r.y)})`).style('cursor','pointer');
+  const dim=r=>focus&&r.status!==focus;
+  g.append('circle').attr('r',r=>rr(r.v)).style('fill',r=>COL[r.status]).style('fill-opacity',r=>dim(r)?.08:.35).style('stroke',r=>COL[r.status]).style('stroke-opacity',r=>dim(r)?.2:1);
+  g.append('text').attr('y',r=>-rr(r.v)-3).attr('text-anchor','middle').style('opacity',r=>dim(r)?.25:1).text(r=>r.name);
+  g.on('pointerenter',(e,r)=>{tip.html('');tip.append('b').text(`${r.name} (${r.code})`);tip.append('div').text(`${r.status} · RM${f3(r.close)}`);tip.append('div').text(`${f2(r.x)}% above EMA21 · RSI ${r.y}`);tip.append('div').text(`Stop RM${f3(r.stop)} · RM${d3.format(',')(r.v)}k/day`);
+    tip.style('left',Math.min(x(r.x)+14,W-230)+'px').style('top',Math.max(0,y(r.y)-10)+'px').style('opacity',1)}).on('pointerleave',()=>tip.style('opacity',0));
+}
+const tiles=document.getElementById('tiles');
+ORDER.forEach(s=>{const b=el('button','tile');b.style.setProperty('--tc',COL[s]);b.append(el('b','',String(stack.filter(r=>r.status===s).length)),el('span','',s),el('small','',DESC[s]));
+  b.onclick=()=>{focus=focus===s?null:s;tiles.querySelectorAll('.tile').forEach((t,i)=>t.classList.toggle('on',ORDER[i]===focus));drawStack()};tiles.append(b)});
+const drawn={};
+function show(tab){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));['both','stack','squeeze'].forEach(p=>document.getElementById('p-'+p).hidden=p!==tab);
+  if(!drawn[tab]){drawn[tab]=1;if(tab==='both')fill('g-both',both.map(r=>stackCard(r,false)));if(tab==='stack')drawStack();if(tab==='squeeze')fill('g-squeeze',sq.map(sqCard))}
+  history.replaceState(null,'','#'+tab)}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
+show(['both','stack','squeeze'].includes(location.hash.slice(1))?location.hash.slice(1):(both.length?'both':'stack'));
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{Object.keys(drawn).forEach(k=>delete drawn[k]);show((location.hash.slice(1))||'both')},200)});
+})();
+</script>
+</body>
+</html>
