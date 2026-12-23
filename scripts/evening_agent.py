@@ -51,11 +51,15 @@ def growth(c):
     d = r
     for _ in range(4):
         if isinstance(d, dict) and 'data' in d: d = d['data']
+    rows = []
     for tr in re.findall(r'<tr.*?</tr>', (d or {}).get('html') or '', re.S):
         t = cells(tr)
         if len(t) >= 12 and re.fullmatch(r'\d{4}-\d\d-\d\d', t[6]):
-            return not t[4].startswith('-') and num(t[11].replace('%', '')) >= 10
-    return False
+            m = re.fullmatch(r'(-?[\d,.]+)\s*([kmb]?)', t[4].lower())
+            if m: rows.append((dt.date.fromisoformat(t[6]), num(m[1]) * {'k':1e3,'m':1e6,'b':1e9}.get(m[2], 1)))
+    if not rows: return False
+    q, p = max(rows); old = [v for z, v in rows if 350 <= (q - z).days <= 380]
+    return bool(old and p > 0 and (old[0] <= 0 or p/old[0] >= 1.1))
 def prep(c):
     z = BAR.get(c)
     if not z: return None
